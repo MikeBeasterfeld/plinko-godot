@@ -2,3 +2,5 @@
 .godot/
 .twitch_client
 example/
+*.exe
+tmp/
