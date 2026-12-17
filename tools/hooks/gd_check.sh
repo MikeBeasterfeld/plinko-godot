@@ -36,20 +36,32 @@ fi
 
 godot=$(ls Godot_v*_console.exe 2>/dev/null | sort -V | tail -1)
 [ -n "$godot" ] && godot=./$godot
-[ -n "$godot" ] && [ -x "$godot" ] || note "GDScript parse check SKIPPED: no Godot_v*_console.exe in the repo root, so ${#files[@]} changed .gd file(s) went unchecked."
-
 errs=""; unsure=""
+[ -n "$godot" ] && [ -x "$godot" ] || { unsure="no Godot_v*_console.exe in the repo root, so ${#files[@]} changed .gd file(s) were not parse-checked"$'\n'; godot=""; }
 for f in "${files[@]}"; do
   [ -f "$f" ] || continue
-  out=$(timeout 60 "$godot" --headless --path . --check-only -s "res://$f" 2>&1); rc=$?
-  bad=$(printf '%s\n' "$out" | grep -E "SCRIPT ERROR|Parse Error|Compile Error" | sort -u | head -8)
-  if [ -n "$bad" ]; then errs+="$f:"$'\n'"$bad"$'\n'
-  elif [ $rc -eq 124 ]; then unsure+="$f: TIMED OUT after 60 s, not checked"$'\n'
-  elif [ $rc -ne 0 ]; then unsure+="$f: Godot exited $rc with no error line: $(printf '%s\n' "$out" | grep -v '^[[:space:]]*$' | tail -2 | tr '\n' ' ')"$'\n'
+  if [ -n "$godot" ]; then
+    if [ -f tools/hooks/gd_check.gd ] && [ "$f" != tools/hooks/gd_check.gd ]; then   # loads with the autoloads (not itself: reloading the running script breaks it)
+      # the autoloads' startup code runs, so user:// (saves, settings, logs) is pointed at a throwaway
+      # folder: the check never reads or writes the real game data (Godot keeps it under %APPDATA%)
+      out=$(APPDATA="$(pwd -W 2>/dev/null || pwd)/tmp/gd_check_data" timeout 60 "$godot" --headless --path . -s res://tools/hooks/gd_check.gd -- "res://$f" 2>&1); rc=$?
+      [ $rc -eq 0 ] && ! printf '%s\n' "$out" | grep -q "^CHECKED " && rc=1
+    else
+      out=$(timeout 60 "$godot" --headless --path . --check-only -s "res://$f" 2>&1); rc=$?
+    fi
+    bad=$(printf '%s\n' "$out" | grep -E "SCRIPT ERROR|Parse Error|Compile Error" | sort -u | head -8)
+    if [ -n "$bad" ]; then errs+="$f:"$'\n'"$bad"$'\n'
+    elif [ $rc -eq 124 ]; then unsure+="$f: TIMED OUT after 60 s, not checked"$'\n'
+    elif [ $rc -ne 0 ]; then unsure+="$f: Godot exited $rc with no error line: $(printf '%s\n' "$out" | grep -v '^[[:space:]]*$' | tail -2 | tr '\n' ' ')"$'\n'
+    fi
   fi
+  # the user's rule: tests and captures never touch the host's mouse, so the real pointer is set in
+  # one place only (a setter that just records the mode under a script), marked `# host-mouse-ok`
+  mouse=$(grep -nE 'Input\.mouse_mode[[:space:]]*=[^=]|set_mouse_mode\(|warp_mouse\(' "$f" | grep -v 'host-mouse-ok' | head -5)
+  [ -n "$mouse" ] && errs+="$f: sets the real mouse directly; use the game's mouse setter (records the mode under -s scripts and captures, applies it otherwise) and simulated input events, never warp_mouse(). Mark the one line that must touch the real pointer with # host-mouse-ok:"$'\n'"$mouse"$'\n'
 done
 if [ -n "$errs" ]; then
-  printf 'Godot parse check failed:\n%s%s' "$errs" "$unsure" >&2
+  printf 'Godot script check failed:\n%s%s' "$errs" "$unsure" >&2
   exit 2
 fi
 [ -n "$unsure" ] && note "GDScript parse check incomplete:"$'\n'"$unsure"
