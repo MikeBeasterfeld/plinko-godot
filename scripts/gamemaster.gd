@@ -18,7 +18,7 @@ var scores: Dictionary = {}
 func _ready() -> void:
 	update_scores()
 	create_alleys()
-	create_balls()
+	#create_balls()
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(_delta: float) -> void:
