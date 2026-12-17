@@ -1,0 +1,29 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/tools/hooks/gd_check.sh\" post",
+            "timeout": 90,
+            "statusMessage": "Godot parse check"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/tools/hooks/gd_check.sh\" stop",
+            "timeout": 300,
+            "statusMessage": "Godot parse check of changed scripts"
+          }
+        ]
+      }
+    ]
+  }
+}
