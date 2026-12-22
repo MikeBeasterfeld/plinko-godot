@@ -2,6 +2,12 @@
 
 A running log of player-facing changes to plinko, newest first, grouped by the hour they were made (`## yyyy-MM-dd HH:00 CST`, US Central time, `CDT` in daylight saving time). Each entry splits into Added / Changed / Fixed / Removed; changes only developers see start with "(Development)". When a build is made, a **Build:** line naming it goes at the top of that hour's entry; the build holds every change in that entry and the ones below it.
 
+## 2026-12-22 14:00 CST
+
+### Changed
+
+- (Development) The notes for Claude say new 3D models are requested with a ticket in the blender-ai repository, with a triangle limit.
+
 ## 2026-12-17 15:00 CST
 
 ### Added
